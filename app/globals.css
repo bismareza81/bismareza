@@ -25,6 +25,12 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+p,
+li {
+  text-align: justify;
+  text-justify: inter-word;
+}
+
 .elastic-volume-slider {
   --volume-progress: 72%;
   appearance: none;
