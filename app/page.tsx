@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect, useRef, type Dispatch, type SetStateAction, type FormEvent, type MouseEvent } from 'react';
 import GradientWaves from './GradientWaves';
+import MiniPlayer from './MiniPlayer';
 
 const MailIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
@@ -463,7 +464,7 @@ const LanyardCard = () => {
 
       ctx.fillStyle = '#a1a1aa';
       ctx.font = '9px Inter, sans-serif';
-      ctx.fillText('PT. Ayaskara Nisita Synergy', 0, photoY + photoH + 47);
+      ctx.fillText('Greater Jakarta Area, Indonesia', 0, photoY + photoH + 47);
 
       ctx.fillStyle = '#fbbf24';
       ctx.fillRect(rx + 16, photoY + photoH + 58, 20, 14);
@@ -828,6 +829,7 @@ const AnimatedProjectList = ({ darkMode }: { darkMode: boolean }) => {
   const projects = [
     {
       title: 'Googie Chatbot Enterprise Assistant',
+      url: 'https://googiechatbot.netlify.app/',
       category: 'Autonomous Agents',
       description: 'Enterprise-grade conversational intelligence platform powered by Gemini API. Features multi-turn configurable workflows, policy guardrails, semantic vector search, enterprise RAG, and RBAC telemetry.',
       tech: ['Gemini API', 'Next.js App Router', 'Vector Embeddings', 'Enterprise RAG', 'TypeScript'],
@@ -836,6 +838,7 @@ const AnimatedProjectList = ({ darkMode }: { darkMode: boolean }) => {
     },
     {
       title: 'TenderCrawler Procurement Engine',
+      url: 't.me/+omFPsOZ6IMRjNzdl',
       category: 'Autonomous Agents',
       description: 'Autonomous procurement intelligence bot discovering, evaluating, and categorizing B2B tender opportunities based on budget thresholds, business qualifications, and strict bidding timelines.',
       tech: ['n8n Webhook Architecture', 'Python Scraping', 'Next.js', 'Procurement Analytics'],
@@ -844,6 +847,7 @@ const AnimatedProjectList = ({ darkMode }: { darkMode: boolean }) => {
     },
     {
       title: 'Telco Churn & Attrition Intelligence',
+      url: 'https://telcosubsattrition.vercel.app/',
       category: 'ML & Analytics',
       description: 'Executive analytical suite for subscriber churn prediction featuring SHAP signal interpretability, decision threshold optimization, and interactive retention ROI simulation.',
       tech: ['Random Forest ML', 'SHAP Interpretability', 'Python Data Modeling', 'Next.js UI'],
@@ -852,6 +856,7 @@ const AnimatedProjectList = ({ darkMode }: { darkMode: boolean }) => {
     },
     {
       title: 'Pantau Cuaca Weather Platform',
+      url: 'https://weathermonicon.streamlit.app/',
       category: 'ML & Analytics',
       description: 'Real-time operational weather intelligence platform combining severe-weather anomaly alerts, exposed field asset monitoring, and proactive risk mitigation for capital infrastructure.',
       tech: ['GCP Cloud', 'Next.js', 'Weather REST APIs', 'Data Visualization'],
@@ -860,6 +865,7 @@ const AnimatedProjectList = ({ darkMode }: { darkMode: boolean }) => {
     },
     {
       title: 'Nurul-Quran Digital Platform',
+      url: 'https://pocketquran.netlify.app/',
       category: 'etc',
       description: 'A full-featured digital Quran platform built with Next.js featuring multilingual translations and integrated audio.',
       tech: ['Nextjs', 'Tailwinds', 'Audio Streaming', 'REST Webhooks'],
@@ -933,6 +939,30 @@ const AnimatedProjectList = ({ darkMode }: { darkMode: boolean }) => {
             }`}>
               {project.description}
             </p>
+
+            {/^https?:\/\//i.test(project.url) ? (
+              <a
+                href={project.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`mb-6 inline-flex items-center gap-2 rounded-sm px-4 py-2 text-sm font-semibold transition-colors ${
+                  darkMode
+                    ? 'bg-[#18ACC2] text-white hover:bg-[#18ACC2]/80'
+                    : 'bg-zinc-900 text-white hover:bg-[#18ACC2]'
+                }`}
+              >
+                Go to <ArrowUpRight />
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                title="Tambahkan URL proyek pada properti url di daftar projects."
+                className="mb-6 inline-flex cursor-not-allowed items-center gap-2 rounded-sm bg-zinc-400 px-4 py-2 text-sm font-semibold text-white opacity-70"
+              >
+                Go to
+              </button>
+            )}
 
             <div className={`pt-4 border-t ${darkMode ? 'border-zinc-800' : 'border-zinc-100'}`}>
               <ScrollVelocity 
@@ -1437,13 +1467,15 @@ export default function App() {
 
       <ContactForm darkMode={darkMode} />
 
+      <MiniPlayer />
+
       <footer className={`py-12 text-sm border-t ${
         darkMode ? 'bg-zinc-950 text-zinc-500 border-zinc-800' : 'bg-zinc-900 text-zinc-400 border-zinc-800'
       }`}>
         <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4">
           <div>
-            <p>© {currentYear ?? ''} Bisma Reza. AI Strategy & Automation Specialist.</p>
-            <p className="text-xs text-zinc-500 mt-1 font-mono">Made with ❤️ • All Rights Reserved</p>
+            <p>© {currentYear ?? ''} . AI Strategy & Automation Specialist.</p>
+            <p className="text-xs text-zinc-500 mt-1 font-mono">Made with ❤️ by Bisma Reza • All Rights Reserved</p>
           </div>
           <div className="flex gap-4">
             <button 
