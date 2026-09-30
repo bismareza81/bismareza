@@ -984,8 +984,11 @@ const AnimatedProjectList = ({ darkMode }: { darkMode: boolean }) => {
 
 export default function App() {
   const [darkMode, setDarkMode] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
   const [isCmdOpen, setIsCmdOpen] = useState(false);
   const [currentYear, setCurrentYear] = useState<number | null>(null);
+  const startMusicRef = useRef<() => void>(() => {});
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     setCurrentYear(new Date().getFullYear());
@@ -1024,6 +1027,42 @@ export default function App() {
         .font-sans { font-family: 'Inter', sans-serif; }
         .font-mono { font-family: 'JetBrains Mono', monospace; }
       `}} />
+
+      {!hasEntered && (
+        <main
+          className="portfolio-splash"
+          onTouchStart={(event) => {
+            const touch = event.touches[0];
+            swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+          }}
+          onTouchEnd={(event) => {
+            const start = swipeStartRef.current;
+            const touch = event.changedTouches[0];
+            swipeStartRef.current = null;
+            if (!start || start.y - touch.clientY < 70 || Math.abs(start.x - touch.clientX) > 110) return;
+            startMusicRef.current();
+            setHasEntered(true);
+          }}
+        >
+          <div className="portfolio-splash__image" aria-hidden="true" />
+          <div className="portfolio-splash__grain" aria-hidden="true" />
+          <div className="portfolio-splash__content">
+            <p className="portfolio-splash__eyebrow">BISMA REZA <span>·</span> PORTFOLIO</p>
+            <h1>Ideas brewed<br /><em>into impact.</em></h1>
+            <p className="portfolio-splash__intro">A collection of works in AI, data, and thoughtful digital experiences.</p>
+            <button className="portfolio-splash__enter" onClick={() => {
+              startMusicRef.current();
+              setHasEntered(true);
+            }}>
+              <span>Open portfolio</span>
+              <span className="portfolio-splash__arrow" aria-hidden="true">↗</span>
+            </button>
+            <p className="portfolio-splash__hint portfolio-splash__hint--desktop">A LITTLE CURIOSITY GOES A LONG WAY</p>
+            <p className="portfolio-splash__hint portfolio-splash__hint--mobile">SWIPE UP TO OPEN <span aria-hidden="true">↑</span></p>
+          </div>
+          <div className="portfolio-splash__index" aria-hidden="true">01 <span>—</span> 04</div>
+        </main>
+      )}
 
       <CommandPalette 
         isOpen={isCmdOpen} 
@@ -1467,7 +1506,7 @@ export default function App() {
 
       <ContactForm darkMode={darkMode} />
 
-      <MiniPlayer />
+      <MiniPlayer show={hasEntered} registerStart={(start) => { startMusicRef.current = start; }} />
 
       <footer className={`py-12 text-sm border-t ${
         darkMode ? 'bg-zinc-950 text-zinc-500 border-zinc-800' : 'bg-zinc-900 text-zinc-400 border-zinc-800'

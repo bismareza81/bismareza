@@ -26,9 +26,10 @@ const VinylRecord = ({ className = 'h-11 w-11' }: { className?: string }) => (
 const PlayIcon = () => <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><path d="M7 4.8c0-.8.9-1.3 1.6-.9l11.1 6.7a1.6 1.6 0 0 1 0 2.8L8.6 20.1c-.7.4-1.6-.1-1.6-.9V4.8Z"/></svg>;
 const PauseIcon = () => <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><path d="M6 5.5A1.5 1.5 0 0 1 7.5 4h1A1.5 1.5 0 0 1 10 5.5v13A1.5 1.5 0 0 1 8.5 20h-1A1.5 1.5 0 0 1 6 18.5v-13Zm8 0A1.5 1.5 0 0 1 15.5 4h1A1.5 1.5 0 0 1 18 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5v-13Z"/></svg>;
 const SkipIcon = ({ previous = false }: { previous?: boolean }) => <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className={`h-5 w-5 ${previous ? 'rotate-180' : ''}`}><path d="M5 5.8c0-.7.8-1.1 1.4-.7l10 6.2a.8.8 0 0 1 0 1.4l-10 6.2a.8.8 0 0 1-1.4-.7V5.8ZM18 5h2v14h-2z"/></svg>;
+const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 /** Compact, right-docked player. Public audio files are discovered by /api/music. */
-export default function MiniPlayer() {
+export default function MiniPlayer({ show = true, registerStart }: { show?: boolean; registerStart?: (start: () => void) => void }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const visualizerCanvasRef = useRef<HTMLCanvasElement>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -40,7 +41,10 @@ export default function MiniPlayer() {
   const [isOpen, setIsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.72);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [loadError, setLoadError] = useState(false);
+  const pendingStartRef = useRef(false);
   const track = tracks[currentIndex];
 
   useEffect(() => {
@@ -152,6 +156,28 @@ export default function MiniPlayer() {
     if (isPlaying) audio.play().catch(() => setIsPlaying(false));
   }, [currentIndex, tracks]);
 
+  const startFromWelcome = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || !track) {
+      pendingStartRef.current = true;
+      return;
+    }
+    pendingStartRef.current = false;
+    void audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+  }, [track]);
+
+  useEffect(() => {
+    registerStart?.(startFromWelcome);
+    return () => registerStart?.(() => {});
+  }, [registerStart, startFromWelcome]);
+
+  useEffect(() => {
+    if (!track || !pendingStartRef.current) return;
+    pendingStartRef.current = false;
+    const audio = audioRef.current;
+    if (audio) void audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+  }, [track]);
+
   const nextTrack = useCallback(() => {
     if (tracks.length < 1) return;
     setCurrentIndex((index) => (index + 1) % tracks.length);
@@ -208,7 +234,7 @@ export default function MiniPlayer() {
   };
 
   return (
-    <aside className="fixed bottom-5 right-5 z-100 font-sans text-white" aria-label="Mini music player">
+    <aside className={`fixed bottom-5 right-5 z-100 font-sans text-white ${show ? '' : 'hidden'}`} aria-label="Mini music player">
       <audio
         ref={audioRef}
         src={track?.src}
@@ -216,15 +242,18 @@ export default function MiniPlayer() {
         onEnded={nextTrack}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
+        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        onLoadedMetadata={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+        onDurationChange={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
         onError={() => { if (track) setLoadError(true); }}
       />
 
       {isOpen ? (
-        <section className="w-[min(21rem,calc(100vw-2.5rem))] overflow-hidden rounded-3xl border border-white/10 bg-[#101116]/90 p-5 shadow-[0_24px_80px_-20px_rgba(0,0,0,.8)] backdrop-blur-2xl">
+        <section className="w-[min(21rem,calc(100vw-2.5rem))] overflow-hidden rounded-2xl border border-white/10 bg-[#181818] p-4 shadow-[0_20px_60px_-20px_rgba(0,0,0,.8)]">
           <header className="mb-5 flex items-center justify-between">
             <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[.2em] text-white/55">
-              <span className={`h-1.5 w-1.5 rounded-full ${isPlaying ? 'animate-pulse bg-emerald-400' : 'bg-white/30'}`} />
-              Now playing
+              <span className={`h-1.5 w-1.5 rounded-full ${isPlaying ? 'animate-pulse bg-[#1ed760]' : 'bg-white/30'}`} />
+              {isPlaying ? 'Now playing' : 'Your music'}
             </div>
             <button type="button" onClick={() => setIsOpen(false)} aria-label="Minimize player" title="Minimize" className="rounded-full p-2 text-white/60 transition hover:bg-white/10 hover:text-white">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><path d="M5 12h14"/></svg>
@@ -232,7 +261,7 @@ export default function MiniPlayer() {
           </header>
 
           <div className="mb-5 flex items-center gap-4">
-            <div className={`relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl shadow-lg ${track?.artwork ? 'bg-black' : 'bg-linear-to-br from-[#18ACC2] via-indigo-500 to-fuchsia-500'} ${isPlaying && !track?.artwork ? 'animate-[spin_8s_linear_infinite]' : ''}`}>
+            <div className={`relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md shadow-lg ${track?.artwork ? 'bg-black' : 'bg-linear-to-br from-[#18ACC2] via-indigo-500 to-fuchsia-500'}`}>
               {track?.artwork ? (
                 <Image src={track.artwork} alt={`${track.title} album art`} width={64} height={64} unoptimized className="h-full w-full object-cover" />
               ) : (
@@ -252,10 +281,19 @@ export default function MiniPlayer() {
 
           <div className="mb-5 flex items-center justify-center gap-5">
             <button type="button" onClick={previousTrack} disabled={!tracks.length} aria-label="Previous track" className="rounded-full p-2 text-white/65 transition hover:scale-110 hover:text-white disabled:opacity-30"><SkipIcon previous /></button>
-            <button type="button" onClick={togglePlayback} disabled={!track} aria-label={isPlaying ? 'Pause' : 'Play'} className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-zinc-950 shadow-lg transition hover:scale-105 active:scale-95 disabled:opacity-40">
+            <button type="button" onClick={togglePlayback} disabled={!track} aria-label={isPlaying ? 'Pause' : 'Play'} className="flex h-12 w-12 items-center justify-center rounded-full bg-[#1ed760] text-black shadow-lg transition hover:scale-105 hover:bg-[#3be477] active:scale-95 disabled:opacity-40">
               {isPlaying ? <PauseIcon /> : <PlayIcon />}
             </button>
             <button type="button" onClick={nextTrack} disabled={!tracks.length} aria-label="Next track" className="rounded-full p-2 text-white/65 transition hover:scale-110 hover:text-white disabled:opacity-30"><SkipIcon /></button>
+          </div>
+
+          <div className="mb-4">
+            <input className="spotify-progress" type="range" min="0" max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} disabled={!duration} onChange={(event) => {
+              const nextTime = Number(event.target.value);
+              setCurrentTime(nextTime);
+              if (audioRef.current) audioRef.current.currentTime = nextTime;
+            }} aria-label="Song progress" aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`} style={{ '--range-progress': `${duration ? (currentTime / duration) * 100 : 0}%` } as CSSProperties} />
+            <div className="mt-1 flex justify-between font-mono text-[10px] text-white/40"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
           </div>
 
           <label className="flex items-center gap-3 text-white/55" aria-label="Volume">
@@ -278,15 +316,31 @@ export default function MiniPlayer() {
           {loadError && !tracks.length && <p role="status" className="mt-3 text-center text-xs text-rose-300">Could not read audio files from public/.</p>}
         </section>
       ) : (
-        <button type="button" onClick={() => setIsOpen(true)} aria-label="Open music player" title="Open music player" className="group flex h-14 items-center gap-3 rounded-full border border-white/10 bg-[#101116]/90 px-4 shadow-[0_16px_50px_-15px_rgba(0,0,0,.85)] backdrop-blur-xl transition hover:-translate-y-1 hover:border-white/20">
-          <span className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/5 text-[#18ACC2] ${isPlaying ? 'animate-pulse' : ''}`}>
+        <section className="w-[min(22rem,calc(100vw-2.5rem))] rounded-xl border border-white/10 bg-[#181818] p-3 text-white shadow-[0_16px_50px_-15px_rgba(0,0,0,.85)]" aria-label="Mini music player">
+          <div className="flex items-center gap-3">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white/5 text-[#1ed760]">
             {track?.artwork
-              ? <Image src={track.artwork} alt={`${track.title} album art`} width={32} height={32} unoptimized className="h-full w-full object-cover" />
-              : track ? <VinylRecord className="h-7 w-7" /> : <MusicNote />}
+              ? <Image src={track.artwork} alt={`${track.title} album art`} width={48} height={48} unoptimized className="h-full w-full object-cover" />
+              : track ? <VinylRecord className="h-10 w-10" /> : <MusicNote />}
           </span>
-          <span className="max-w-36 truncate text-left text-xs font-medium text-white/80">{track?.title ?? 'Open player'}</span>
-          {isPlaying && <span className="flex h-4 items-end gap-0.5" aria-hidden="true"><i className="h-2 w-0.5 animate-pulse rounded bg-[#18ACC2]"/><i className="h-4 w-0.5 animate-pulse rounded bg-[#18ACC2] [animation-delay:120ms]"/><i className="h-3 w-0.5 animate-pulse rounded bg-[#18ACC2] [animation-delay:240ms]"/></span>}
-        </button>
+          <button type="button" onClick={() => setIsOpen(true)} className="min-w-0 flex-1 text-left" aria-label="Show full music player">
+            <span className="block truncate text-xs font-semibold text-white">{track?.title ?? (loadError ? 'Music unavailable' : 'Finding music…')}</span>
+            <span className="mt-1 block text-[10px] text-white/45">{isPlaying ? 'Playing' : 'Bisma Reza · Portfolio'}</span>
+          </button>
+          <button type="button" onClick={togglePlayback} disabled={!track} aria-label={isPlaying ? 'Pause' : 'Play'} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1ed760] text-black transition hover:bg-[#3be477] disabled:opacity-40">
+            {isPlaying ? <PauseIcon /> : <PlayIcon />}
+          </button>
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="w-7 text-right font-mono text-[9px] text-white/40">{formatTime(currentTime)}</span>
+            <input className="spotify-progress" type="range" min="0" max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} disabled={!duration} onChange={(event) => {
+              const nextTime = Number(event.target.value);
+              setCurrentTime(nextTime);
+              if (audioRef.current) audioRef.current.currentTime = nextTime;
+            }} aria-label="Song progress" aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`} style={{ '--range-progress': `${duration ? (currentTime / duration) * 100 : 0}%` } as CSSProperties} />
+            <span className="w-7 font-mono text-[9px] text-white/40">{formatTime(duration)}</span>
+          </div>
+        </section>
       )}
     </aside>
   );
